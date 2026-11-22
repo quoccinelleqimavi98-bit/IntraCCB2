@@ -52,8 +52,12 @@ export class PricingService {
   }
 
   /**
-   * Montant des arrhes (30 % des forfaits mariée).
-   * `fallbackToTotal` : à défaut de forfait mariée, 30 % du total (côté devis).
+   * Montant des arrhes (30 %).
+   * - S'il y a un (ou des) forfait(s) mariée : 30 % de leur somme (quantités
+   *   comprises), comme avant.
+   * - `fallbackToTotal` et à défaut de forfait mariée (côté devis) : 30 % du
+   *   prix d'UNE SEULE prestation — la plus chère si plusieurs types de
+   *   prestations sont présents — sans jamais multiplier par la quantité.
    */
   arrhes(prestas: Presta[], fallbackToTotal = false): number {
     let sum = 0;
@@ -63,8 +67,19 @@ export class PricingService {
       }
     }
     if (sum !== 0) sum = 0.3 * sum;
-    else if (fallbackToTotal) sum = 0.3 * this.total(prestas);
+    else if (fallbackToTotal) sum = 0.3 * this.maxUnitPrice(prestas);
     return Math.floor(sum);
+  }
+
+  /** Prix unitaire (réduction appliquée) le plus élevé parmi les lignes actives. */
+  private maxUnitPrice(prestas: Presta[]): number {
+    let max = 0;
+    for (const presta of prestas) {
+      if (presta.qte === '?' || Number(presta.qte) <= 0) continue;
+      const unit = this.unitPrice(presta);
+      if (unit > max) max = unit;
+    }
+    return max;
   }
 
   /** Montant encaissé pour une facture (solde, réel, ou somme des lignes). */
