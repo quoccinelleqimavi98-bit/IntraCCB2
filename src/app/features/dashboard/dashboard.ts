@@ -52,6 +52,11 @@ export class Dashboard {
 
   /** Ouvre l'événement précis d'une ligne (facture / reste à encaisser). */
   readonly daySelected = output<{ date: string; id?: number }>();
+  /** Demande le téléchargement de la facture liée à une ligne d'encaissement. */
+  readonly downloadFacture = output<FactureLigne>();
+
+  /** Ligne sélectionnée dans la liste des encaissements (fenêtre de choix ouverte). */
+  protected readonly modalLigne = signal<FactureLigne | null>(null);
 
   protected readonly year = signal(new Date().getFullYear());
   /** Mois sélectionné (1–12) ou null pour toute l'année. */
@@ -237,5 +242,28 @@ export class Dashboard {
 
   protected openDay(ligne: FactureLigne): void {
     this.daySelected.emit({ date: ligne.date, id: ligne.id });
+  }
+
+  // --- Fenêtre de choix sur une ligne d'encaissement --------------------------
+
+  /** Clic sur une ligne de la liste : ouvre la fenêtre de choix (plus d'ouverture directe). */
+  protected selectLigne(ligne: FactureLigne): void {
+    this.modalLigne.set(ligne);
+  }
+
+  protected closeModal(): void {
+    this.modalLigne.set(null);
+  }
+
+  protected confirmDownload(ligne: FactureLigne): void {
+    if (ligne.factureIndex === undefined) return;
+    this.downloadFacture.emit(ligne);
+    this.closeModal();
+  }
+
+  protected confirmOpenMariage(ligne: FactureLigne): void {
+    if (ligne.id === undefined) return;
+    this.openDay(ligne);
+    this.closeModal();
   }
 }

@@ -11,12 +11,13 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
-import { Etape, Journee, Statut } from './core/models';
+import { DocumentMode, Etape, Journee, Statut } from './core/models';
 import { blankJournee } from './core/factories/journee.factory';
 import { AuthService } from './core/services/auth.service';
 import { DialogService } from './core/services/dialog.service';
 import { PlanningStore } from './core/services/planning-store.service';
 import { SettingsService } from './core/services/settings.service';
+import { FactureLigne } from './core/services/stats.service';
 import { frenchLongDate, parseFrDate } from './core/utils/date.utils';
 import { deepClone } from './core/utils/object.utils';
 import { mariagesNetUrl, relanceBody, relanceSubject } from './core/utils/relance.utils';
@@ -60,6 +61,11 @@ export class App {
 
   private readonly docEditorRef = viewChild(DocumentEditor);
   private readonly planEditorRef = viewChild(PlanningEditor);
+  /** Éditeur monté hors écran pour régénérer le PDF d'une facture existante
+   * (téléchargement direct depuis le Bilan, sans ouvrir la fiche). */
+  private readonly hiddenEditorRef = viewChild<DocumentEditor>('hiddenEditor');
+
+  protected readonly DocumentMode = DocumentMode;
 
   protected readonly authenticated = this.auth.authenticated;
   protected readonly loading = this.store.loading;
@@ -91,6 +97,11 @@ export class App {
   protected readonly planningOpen = signal(false);
   /** Index du planning en cours d'édition dans `plannings` (-1 = nouveau). */
   protected readonly planningIndex = signal(-1);
+
+  /** Facture à régénérer hors écran pour téléchargement direct (Bilan), ou null. */
+  protected readonly hiddenFacture = signal<{ journee: Journee; factureIndex: number } | null>(
+    null,
+  );
 
   /**
    * Date effectivement cliquée sur le calendrier — peut être une DATE LIÉE, donc
@@ -126,6 +137,17 @@ export class App {
     effect(() => {
       const depth = this.viewDepth();
       untracked(() => this.syncHistory(depth));
+    });
+
+    // Dès que l'éditeur hors écran (régénération facture depuis le Bilan) est
+    // monté, on déclenche son téléchargement puis on le démonte.
+    effect(() => {
+      const editor = this.hiddenEditorRef();
+      const target = this.hiddenFacture();
+      if (!editor || !target) return;
+      untracked(() => {
+        void editor.downloadPdf().finally(() => this.hiddenFacture.set(null));
+      });
     });
 
     const onPop = (): void => this.onPopState();
@@ -273,6 +295,16 @@ export class App {
 
   protected onPlanningClosed(): void {
     this.planningOpen.set(false);
+  }
+
+  // --- Téléchargement direct d'une facture (fenêtre de choix du Bilan) ------
+
+  /** Régénère et télécharge le PDF d'une facture existante, sans ouvrir la fiche. */
+  protected downloadFactureFromBilan(ligne: FactureLigne): void {
+    if (ligne.factureIndex === undefined || ligne.id === undefined) return;
+    const journee = this.store.journees().find((j) => j.id === ligne.id);
+    if (!journee) return;
+    this.hiddenFacture.set({ journee: deepClone(journee), factureIndex: ligne.factureIndex });
   }
 
   // --- Sélection / ouverture d'une journée ----------------------------------

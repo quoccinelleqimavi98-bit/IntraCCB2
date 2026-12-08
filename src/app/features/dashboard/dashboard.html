@@ -141,7 +141,7 @@
       <h3 class="section__title">Encaissé — {{ money(paidTotal()) }}€</h3>
       <div class="flist">
         @for (f of paidFactures(); track $index) {
-          <button class="flist__row" (click)="openDay(f)">
+          <button class="flist__row" (click)="selectLigne(f)">
             <span class="flist__name">{{ f.nom || '—' }}</span>
             <span class="flist__num muted">{{ f.numero ? 'N° ' + f.numero : '' }}</span>
             <span class="flist__date muted">{{ f.creation }}</span>
@@ -157,7 +157,7 @@
       <h3 class="section__title">À encaisser — {{ money(missingTotal()) }}€</h3>
       <div class="flist">
         @for (f of missingFactures(); track $index) {
-          <button class="flist__row" (click)="openDay(f)">
+          <button class="flist__row" (click)="selectLigne(f)">
             <span class="flist__name">{{ f.nom || '—' }}</span>
             <span class="flist__num muted">{{ f.numero ? 'N° ' + f.numero : '' }}</span>
             <span class="flist__date muted">{{ f.creation }}</span>
@@ -170,3 +170,35 @@
     </section>
   </div>
 </section>
+
+<!--
+  Fenêtre de choix hors de <section class="dash"> : cette dernière porte une
+  animation d'entrée (transform animé + fill-mode both) qui laisse une matrice
+  de transform résolue (non "none") même une fois terminée. Un descendant
+  position:fixed s'y positionnerait alors relative à .dash et non au viewport.
+-->
+@if (modalLigne(); as ligne) {
+  <div class="modal-overlay" (click)="closeModal()">
+    <div class="modal-card card" (click)="$event.stopPropagation()">
+      <h3 class="modal-card__title">{{ ligne.nom || '—' }}</h3>
+      <p class="modal-card__amount">{{ money(ligne.montant) }}€</p>
+      <div class="modal-card__actions">
+        <button
+          class="btn btn--primary btn--block"
+          [disabled]="ligne.factureIndex === undefined"
+          (click)="confirmDownload(ligne)"
+        >
+          {{ ligne.factureIndex === undefined ? 'Facture indisponible' : 'Télécharger la facture' }}
+        </button>
+        <button
+          class="btn btn--subtle btn--block"
+          [disabled]="ligne.id === undefined"
+          (click)="confirmOpenMariage(ligne)"
+        >
+          Ouvrir le mariage
+        </button>
+        <button class="btn btn--ghost btn--block" (click)="closeModal()">Annuler</button>
+      </div>
+    </div>
+  </div>
+}

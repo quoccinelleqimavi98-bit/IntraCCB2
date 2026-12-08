@@ -128,8 +128,26 @@
           <span class="legend__mark legend__mark--avis">Terminé – avis en attente</span>
         </div>
       } @else {
-        <app-dashboard (daySelected)="onDaySelected($event)" />
+        <app-dashboard
+          (daySelected)="onDaySelected($event)"
+          (downloadFacture)="downloadFactureFromBilan($event)"
+        />
       }
     }
   </main>
+
+  @if (hiddenFacture(); as hf) {
+    <div class="offscreen-render" aria-hidden="true">
+      <app-document-editor
+        #hiddenEditor
+        [journee]="hf.journee"
+        [mode]="DocumentMode.Facture"
+        [factureIndex]="hf.factureIndex"
+        [devisIndex]="-1"
+        [catalog]="catalog()"
+        [nextDevis]="nextDevis()"
+        [nextFacture]="nextFacture()"
+      />
+    </div>
+  }
 }

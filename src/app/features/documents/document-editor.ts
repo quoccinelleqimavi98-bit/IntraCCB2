@@ -518,6 +518,15 @@ export class DocumentEditor implements OnInit, AfterViewInit {
     if (element) await this.pdf.generate(element, this.filename());
   }
 
+  /**
+   * Génère et télécharge le PDF sans passer par le bouton « Télécharger » —
+   * utilisé pour déclencher un téléchargement depuis l'extérieur (ex. le Bilan),
+   * sur une instance de l'éditeur montée hors écran pour cet unique usage.
+   */
+  async downloadPdf(): Promise<void> {
+    await this.generatePdf();
+  }
+
   private filename(): string {
     const num = String(Number(this.values.numero)).padStart(3, '0');
     return `${this.isDevis ? 'DEVIS' : 'FACTURE'}_${num}_${this.values.annee}`;

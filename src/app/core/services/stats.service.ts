@@ -15,6 +15,8 @@ export interface FactureLigne {
   /** Numéro affiché (facture pour l'encaissé, devis pour le reste à encaisser). */
   numero: string;
   id?: number;
+  /** Index de la facture dans `journee.factures` — absent si pas de facture (reste à encaisser). */
+  factureIndex?: number;
 }
 
 /** Compteur d'un statut : encore à faire / déjà terminés. */
@@ -245,8 +247,8 @@ export class StatsService {
   monthFactures(journees: Journee[], year: number, month: number | null): FactureLigne[] {
     const lignes: FactureLigne[] = [];
     for (const j of journees) {
-      for (const f of j.factures) {
-        if (!f.creation || !this.inPeriod(f.creation, year, month)) continue;
+      j.factures.forEach((f, factureIndex) => {
+        if (!f.creation || !this.inPeriod(f.creation, year, month)) return;
         lignes.push({
           nom: j.client.nom ?? '',
           creation: f.creation,
@@ -254,8 +256,9 @@ export class StatsService {
           montant: this.pricing.factureSold(f),
           numero: this.docNum(f.numero, f.annee),
           id: j.id,
+          factureIndex,
         });
-      }
+      });
     }
     // Encaissé : la date la plus tardive en haut, la plus ancienne en bas.
     return this.sortByCreation(lignes, true);

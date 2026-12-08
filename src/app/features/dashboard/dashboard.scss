@@ -235,3 +235,43 @@
   padding: var(--space-3);
   text-align: center;
 }
+
+// --- Fenêtre de choix (clic sur une ligne d'encaissement) -------------------
+
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-4);
+  background: color-mix(in srgb, var(--brand-deep) 45%, transparent);
+  backdrop-filter: blur(4px);
+  animation: fade-in 0.15s ease both;
+}
+
+.modal-card {
+  width: min(360px, 100%);
+  padding: var(--space-5);
+  @include flex-column(var(--space-4));
+  box-shadow: var(--shadow-lg);
+  animation: pop-in 0.2s ease both;
+}
+
+.modal-card__title {
+  margin: 0;
+  color: var(--brand-deep);
+  @include truncate;
+}
+
+.modal-card__amount {
+  margin: 0;
+  font-size: var(--fs-lg);
+  font-weight: 700;
+  color: var(--brand-strong);
+}
+
+.modal-card__actions {
+  @include flex-column(var(--space-2));
+}
